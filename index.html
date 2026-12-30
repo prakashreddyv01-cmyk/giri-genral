@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuickBill — Shopkeeper Bill Generator</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- ==================== LOGIN / PROFILE GATE ==================== -->
+  <div id="authGate" class="auth-gate no-print">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/>
+            <path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="auth-title">QuickBill Shopkeeper</h1>
+          <p class="auth-sub">Separate private profile for every shopkeeper</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" data-auth-tab="login">Login</button>
+        <button type="button" class="auth-tab" data-auth-tab="signup">Create Profile</button>
+      </div>
+
+      <form id="authForm" class="stack-form" novalidate>
+        <div class="field">
+          <label for="authUsername">Username (any text allowed)</label>
+          <input type="text" id="authUsername" autocomplete="username" placeholder="Enter any username">
+        </div>
+        <div class="field">
+          <label for="authPassword">Password (any text allowed)</label>
+          <input type="password" id="authPassword" autocomplete="current-password" placeholder="Enter any password">
+        </div>
+        <div class="field" id="authShopNameField" hidden>
+          <label for="authShopName">Shop Name</label>
+          <input type="text" id="authShopName" placeholder="Enter your shop name">
+        </div>
+        <div id="authError" class="auth-error" hidden></div>
+        <button type="submit" class="btn btn-primary auth-submit" id="authSubmitBtn">Login to My Shop</button>
+      </form>
+      <p class="auth-note">Each profile stores its own bills, products, dealer numbers, and shop details separately in this browser.</p>
+    </div>
+  </div>
+
+  <div class="app-shell" id="appShell" hidden>
+    <!-- Top Header / Navigation -->
+    <header class="topbar no-print">
+      <div class="topbar-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/>
+            <path d="M8 7h8"/>
+            <path d="M8 11h8"/>
+            <path d="M8 15h5"/>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-title" id="headerShopName">QuickBill</span>
+          <span class="brand-subtitle">Shopkeeper Billing &nbsp;<span class="live-sync-pill" id="liveSyncPill" title="Auto-syncing across all devices in this shop">● Live</span></span>
+        </div>
+      </div>
+
+      <nav class="topnav" aria-label="Primary">
+        <button type="button" class="nav-btn active" data-view="dashboard">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="billing">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+          <span>Bill Generation</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="today">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          <span>Today Collection</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="history">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+          <span>Saved Bills</span>
+          <span class="nav-badge" id="billCountBadge">0</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="products">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+          <span>Products</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="profile">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span id="navProfileLabel">Profile</span>
+        </button>
+      </nav>
+    </header>
+
+    <main class="main-content">
+      <!-- ==================== VIEW 0: DASHBOARD (HOME) ==================== -->
+      <section id="view-dashboard" class="view active no-print">
+        <div class="dashboard-hero">
+          <div>
+            <h1 class="hero-title" id="heroShopTitle">Welcome to QuickBill</h1>
+            <p class="hero-sub">Choose a category below to generate bills, check today's collection, or manage your shop.</p>
+          </div>
+          <div class="hero-date" id="heroTodayDate"></div>
+        </div>
+
+        <div class="category-grid">
+          <button type="button" class="category-card theme-blue" data-goto="billing">
+            <div class="cat-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+            </div>
+            <div class="cat-body">
+              <h2 class="cat-title">Bill Generation</h2>
+              <p class="cat-desc">Create new customer bills with UPI, Cash, Card, or Split payment options and instant print.</p>
+              <span class="cat-metric" id="dashNextInv">Next: INV-0001</span>
+            </div>
+            <span class="cat-arrow">Open &rarr;</span>
+          </button>
+
+          <button type="button" class="category-card theme-red" data-goto="today">
+            <div class="cat-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </div>
+            <div class="cat-body">
+              <h2 class="cat-title">Total Amount Collected Today</h2>
+              <p class="cat-desc">View live daily collection, UPI vs Cash breakdown, pending dues, and today's bills.</p>
+              <span class="cat-metric cat-metric-big" id="dashTodayCollected">₹0.00</span>
+            </div>
+            <span class="cat-arrow">View Details &rarr;</span>
+          </button>
+
+          <button type="button" class="category-card theme-blue" data-goto="history">
+            <div class="cat-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+            </div>
+            <div class="cat-body">
+              <h2 class="cat-title">Saved Bills</h2>
+              <p class="cat-desc">Search past bills, re-print invoices, mark dues as paid, or export CSV records.</p>
+              <span class="cat-metric" id="dashTotalBills">0 Bills Saved</span>
+            </div>
+            <span class="cat-arrow">Browse &rarr;</span>
+          </button>
+
+          <button type="button" class="category-card theme-red" data-goto="products">
+            <div class="cat-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+            </div>
+            <div class="cat-body">
+              <h2 class="cat-title">Products Catalog</h2>
+              <p class="cat-desc">Manage shop items, default rates, units, and GST percentages for one-click billing.</p>
+              <span class="cat-metric" id="dashTotalProducts">0 Products</span>
+            </div>
+            <span class="cat-arrow">Manage &rarr;</span>
+          </button>
+
+          <button type="button" class="category-card theme-blue" data-goto="profile">
+            <div class="cat-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </div>
+            <div class="cat-body">
+              <h2 class="cat-title">My Profile & Shop Settings</h2>
+              <p class="cat-desc">Edit shop name, GSTIN, address, UPI ID, change password, or switch shopkeeper profile.</p>
+              <span class="cat-metric" id="dashUpiId">UPI: Not set</span>
+            </div>
+            <span class="cat-arrow">Open Profile &rarr;</span>
+          </button>
+        </div>
+
+        <div class="panel dashboard-recent">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Today's Quick Summary</h2>
+              <p class="panel-sub">Instant snapshot of collections by payment mode today.</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" data-goto="billing">+ Generate New Bill</button>
+          </div>
+          <div class="stats-row" id="dashTodayBreakdown">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 1: BILLING ==================== -->
+      <section id="view-billing" class="view">
+        <div class="billing-grid">
+          <!-- Left Column: Bill Form Editor -->
+          <div class="editor-column no-print">
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h1 class="panel-title" id="editorHeading">Create New Bill</h1>
+                  <p class="panel-sub" id="editorSub">Fill in customer and item details. Live preview updates automatically.</p>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" id="resetBillBtn">Clear / New</button>
+              </div>
+
+              <!-- Invoice Meta -->
+              <div class="form-grid form-grid-3">
+                <div class="field">
+                  <label for="invoiceNumber">Bill / Invoice No.</label>
+                  <input type="text" id="invoiceNumber" placeholder="Enter bill number">
+                </div>
+                <div class="field">
+                  <label for="invoiceDate">Date</label>
+                  <input type="date" id="invoiceDate">
+                </div>
+                <div class="field">
+                  <label for="paymentMode">Payment Mode</label>
+                  <select id="paymentMode">
+                    <option value="Cash">Cash</option>
+                    <option value="UPI">UPI / QR (GPay / PhonePe / Paytm)</option>
+                    <option value="Card">Card</option>
+                    <option value="Bank Transfer">Bank Transfer</option>
+                    <option value="Split">Split (UPI + Cash / Card)</option>
+                    <option value="Credit">Credit (Pay Later)</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- UPI / Split Payment Box -->
+              <div class="payment-options-panel" id="upiPaymentPanel" hidden>
+                <div class="upi-panel-grid">
+                  <div class="upi-qr-box">
+                    <img id="upiQrImg" alt="UPI Payment QR Code" width="128" height="128">
+                    <div class="upi-qr-fallback" id="upiQrFallback" hidden>
+                      <span>UPI QR</span>
+                      <small>Scan using any UPI app</small>
+                    </div>
+                  </div>
+                  <div class="upi-details">
+                    <div class="upi-title">Pay via Any UPI App</div>
+                    <p class="upi-sub">Customer can pay with GPay, PhonePe, Paytm, BHIM, or any bank app.</p>
+                    <div class="form-grid form-grid-2">
+                      <div class="field">
+                        <label for="billUpiId">UPI ID</label>
+                        <input type="text" id="billUpiId" placeholder="yourshop@upi">
+                      </div>
+                      <div class="field">
+                        <label for="billUpiAmount">UPI Amount</label>
+                        <input type="number" id="billUpiAmount" min="0" step="0.01" placeholder="Auto">
+                      </div>
+                    </div>
+                    <div class="upi-actions">
+                      <button type="button" class="btn btn-primary btn-xs" id="copyUpiBtn">Copy UPI ID</button>
+                      <a href="#" class="btn btn-danger btn-xs" id="openUpiLink">Open UPI App</a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="payment-options-panel split-panel" id="splitPaymentPanel" hidden>
+                <div class="upi-title">Split Payment Breakdown</div>
+                <p class="upi-sub">Let the customer pay using any combination of methods.</p>
+                <div class="form-grid form-grid-3">
+                  <div class="field">
+                    <label for="splitCash">Cash Amount</label>
+                    <input type="number" id="splitCash" min="0" step="0.01" value="0">
+                  </div>
+                  <div class="field">
+                    <label for="splitUpi">UPI Amount</label>
+                    <input type="number" id="splitUpi" min="0" step="0.01" value="0">
+                  </div>
+                  <div class="field">
+                    <label for="splitCard">Card / Bank Amount</label>
+                    <input type="number" id="splitCard" min="0" step="0.01" value="0">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Customer Info -->
+              <div class="section-divider"><span>Customer Details</span></div>
+              <div class="form-grid form-grid-2">
+                <div class="field">
+                  <label for="customerName">Customer Name</label>
+                  <input type="text" id="customerName" placeholder="Walk-in Customer">
+                </div>
+                <div class="field">
+                  <label for="customerPhone">Phone Number</label>
+                  <input type="tel" id="customerPhone" placeholder="Enter phone number">
+                </div>
+                <div class="field">
+                  <label for="customerAddress">Address (optional)</label>
+                  <input type="text" id="customerAddress" placeholder="Street, City">
+                </div>
+                <div class="field">
+                  <label for="customerTaxId">GSTIN / Tax ID (optional)</label>
+                  <input type="text" id="customerTaxId" placeholder="Optional tax ID">
+                </div>
+              </div>
+
+              <!-- Quick Product Chips -->
+              <div class="section-divider"><span>Quick Add from Catalog</span></div>
+              <div class="quick-chips" id="quickAddChips">
+                <!-- Populated by JS -->
+              </div>
+
+              <!-- Items Table -->
+              <div class="section-divider">
+                <span>Bill Items</span>
+                <button type="button" class="btn btn-secondary btn-xs" id="addItemBtn">+ Add Item</button>
+              </div>
+              <div class="items-editor-wrap">
+                <table class="items-editor-table">
+                  <thead>
+                    <tr>
+                      <th class="col-item">Item / Description</th>
+                      <th class="col-qty">Qty</th>
+                      <th class="col-unit">Unit</th>
+                      <th class="col-price">Rate</th>
+                      <th class="col-tax">Tax %</th>
+                      <th class="col-total">Amount</th>
+                      <th class="col-act" aria-label="Remove"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="itemsBody">
+                    <!-- Rows rendered by JS -->
+                  </tbody>
+                </table>
+              </div>
+              <datalist id="productSuggestions"></datalist>
+
+              <!-- Totals & Payment -->
+              <div class="section-divider"><span>Discount, Tax & Payment</span></div>
+              <div class="form-grid form-grid-3">
+                <div class="field">
+                  <label for="discountValue">Overall Discount</label>
+                  <div class="input-group">
+                    <input type="number" id="discountValue" min="0" step="0.01" placeholder="0">
+                    <select id="discountType" aria-label="Discount type">
+                      <option value="percent">%</option>
+                      <option value="flat">Flat</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="amountPaid">Amount Paid</label>
+                  <input type="number" id="amountPaid" min="0" step="0.01" placeholder="Enter amount paid">
+                </div>
+                <div class="field">
+                  <label for="billNotes">Notes / Terms</label>
+                  <input type="text" id="billNotes" placeholder="Thank you for shopping!">
+                </div>
+              </div>
+
+              <div class="editor-toggles">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="toggleRoundOff" checked>
+                  <span>Round off total</span>
+                </label>
+                <label class="checkbox-label">
+                  <input type="checkbox" id="toggleSplitGst" checked>
+                  <span>Split Tax (CGST / SGST)</span>
+                </label>
+                <label class="checkbox-label">
+                  <input type="checkbox" id="toggleShowWords" checked>
+                  <span>Amount in words</span>
+                </label>
+                <label class="checkbox-label">
+                  <input type="checkbox" id="toggleShowQrOnBill" checked>
+                  <span>Show UPI QR on bill</span>
+                </label>
+              </div>
+
+              <div class="editor-actions">
+                <button type="button" class="btn btn-primary" id="saveBillBtn">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                  <span id="saveBillBtnText">Save Bill</span>
+                </button>
+                <button type="button" class="btn btn-dark" id="printBillBtn">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+                  <span>Print / Save PDF</span>
+                </button>
+                <button type="button" class="btn btn-secondary" id="markFullPaidBtn">Mark Full Paid</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Live Printable Invoice Preview -->
+          <div class="preview-column">
+            <div class="preview-toolbar no-print">
+              <span class="preview-label">Live Preview</span>
+              <div class="segmented" role="group" aria-label="Receipt format">
+                <button type="button" class="seg-btn active" data-format="a4">A4 Invoice</button>
+                <button type="button" class="seg-btn" data-format="thermal">80mm Receipt</button>
+              </div>
+            </div>
+
+            <div class="invoice-sheet format-a4" id="invoicePreview" aria-live="polite">
+              <!-- Rendered dynamically by JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 1B: TODAY COLLECTION ==================== -->
+      <section id="view-today" class="view no-print">
+        <div class="stats-row" id="todayStatsRow">
+          <!-- Populated by JS -->
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Total Amount Collected Today</h2>
+              <p class="panel-sub" id="todayViewSubtitle">Live breakdown of all bills dated today.</p>
+            </div>
+            <div class="toolbar-inline">
+              <input type="date" id="collectionDateFilter" class="date-filter-input" aria-label="Select date">
+              <button type="button" class="btn btn-primary btn-sm" data-goto="billing">+ New Bill</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Bill No.</th>
+                  <th>Customer</th>
+                  <th>Payment Mode</th>
+                  <th class="text-right">Bill Total</th>
+                  <th class="text-right">Collected</th>
+                  <th class="text-right">Balance</th>
+                  <th>Status</th>
+                  <th class="text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="todayTableBody">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: SAVED BILLS ==================== -->
+      <section id="view-history" class="view no-print">
+        <div class="stats-row" id="historyStats">
+          <!-- Populated by JS -->
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Saved Bills</h2>
+              <p class="panel-sub">Search, filter, re-print, or update payment status of past bills.</p>
+            </div>
+            <div class="toolbar-inline">
+              <button type="button" class="btn btn-secondary btn-sm" id="exportCsvBtn">Export CSV</button>
+              <button type="button" class="btn btn-primary btn-sm" id="newBillFromHistoryBtn">+ New Bill</button>
+            </div>
+          </div>
+
+          <div class="filters-bar">
+            <input type="search" id="historySearch" class="search-input" placeholder="Search by bill no., customer name, or phone...">
+            <select id="historyStatusFilter" aria-label="Filter by status">
+              <option value="all">All Statuses</option>
+              <option value="Paid">Paid</option>
+              <option value="Partial">Partial</option>
+              <option value="Unpaid">Unpaid</option>
+            </select>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Bill No.</th>
+                  <th>Date</th>
+                  <th>Customer</th>
+                  <th>Mode</th>
+                  <th class="text-right">Total</th>
+                  <th class="text-right">Balance</th>
+                  <th>Status</th>
+                  <th class="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: PRODUCTS CATALOG ==================== -->
+      <section id="view-products" class="view no-print">
+        <div class="products-layout">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title" id="productFormTitle">Add Product</h2>
+                <p class="panel-sub">Save common items once for one-click billing.</p>
+              </div>
+            </div>
+            <form id="productForm" class="stack-form">
+              <input type="hidden" id="editProductId">
+              <div class="field">
+                <label for="prodName">Product Name *</label>
+                <input type="text" id="prodName" required placeholder="e.g. Basmati Rice 1kg">
+              </div>
+              <div class="form-grid form-grid-2">
+                <div class="field">
+                  <label for="prodPrice">Price *</label>
+                  <input type="number" id="prodPrice" required min="0" step="0.01" placeholder="120">
+                </div>
+                <div class="field">
+                  <label for="prodUnit">Unit</label>
+                  <select id="prodUnit">
+                    <option value="pcs">pcs</option>
+                    <option value="kg">kg</option>
+                    <option value="g">g</option>
+                    <option value="L">L</option>
+                    <option value="pkt">pkt</option>
+                    <option value="box">box</option>
+                    <option value="doz">doz</option>
+                    <option value="mtr">mtr</option>
+                    <option value="set">set</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-grid form-grid-2">
+                <div class="field">
+                  <label for="prodTax">Default Tax / GST %</label>
+                  <input type="number" id="prodTax" min="0" max="100" step="0.1" value="0">
+                </div>
+                <div class="field">
+                  <label for="prodCode">SKU / Code (optional)</label>
+                  <input type="text" id="prodCode" placeholder="RICE-01">
+                </div>
+              </div>
+              <div class="form-grid form-grid-2">
+                <div class="field">
+                  <label for="prodDealerName">Dealer Name (optional)</label>
+                  <input type="text" id="prodDealerName" placeholder="e.g. Mahesh Traders">
+                </div>
+                <div class="field">
+                  <label for="prodDealerPhone">Dealer Contact No.</label>
+                  <input type="tel" id="prodDealerPhone" placeholder="Enter dealer phone">
+                </div>
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="saveProductBtn">Save Product</button>
+                <button type="button" class="btn btn-ghost" id="cancelProductEditBtn" hidden>Cancel</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Product Catalog</h2>
+                <p class="panel-sub" id="productCountSub">0 items saved</p>
+              </div>
+              <input type="search" id="productSearch" class="search-input search-compact" placeholder="Filter products...">
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Unit</th>
+                    <th class="text-right">Price</th>
+                    <th class="text-right">Tax %</th>
+                    <th>Dealer Contact</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="productsTableBody">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: PROFILE & SHOP SETTINGS ==================== -->
+      <section id="view-profile" class="view no-print">
+        <div class="panel settings-panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">My Profile & Shop Settings</h2>
+              <p class="panel-sub">Signed in as <strong id="profileActiveUser">—</strong>. Edit your shop name, contact details, or password below.</p>
+            </div>
+            <button type="button" class="btn btn-danger btn-sm" id="logoutBtn">Logout / Switch Profile</button>
+          </div>
+          <form id="settingsForm" class="stack-form">
+            <div class="form-grid form-grid-2">
+              <div class="field">
+                <label for="setShopName">Shop Name *</label>
+                <input type="text" id="setShopName" required placeholder="Enter your shop name">
+              </div>
+              <div class="field">
+                <label for="setTagline">Tagline (optional)</label>
+                <input type="text" id="setTagline" placeholder="Fresh Groceries & Daily Essentials">
+              </div>
+              <div class="field">
+                <label for="setPhone">Phone Number</label>
+                <input type="tel" id="setPhone" placeholder="Enter phone number">
+              </div>
+              <div class="field">
+                <label for="setEmail">Email (optional)</label>
+                <input type="email" id="setEmail" placeholder="Enter email">
+              </div>
+              <div class="field field-full">
+                <label for="setAddress">Shop Address</label>
+                <input type="text" id="setAddress" placeholder="Enter shop address">
+              </div>
+              <div class="field">
+                <label for="setTaxId">GSTIN / Tax ID (optional)</label>
+                <input type="text" id="setTaxId" placeholder="Optional tax ID">
+              </div>
+              <div class="field">
+                <label for="setPaymentInfo">UPI ID / Bank Note (optional)</label>
+                <input type="text" id="setPaymentInfo" placeholder="yourshop@upi">
+              </div>
+              <div class="field">
+                <label for="setCurrency">Currency</label>
+                <select id="setCurrency">
+                  <option value="₹">INR (₹)</option>
+                  <option value="$">USD ($)</option>
+                  <option value="€">EUR (€)</option>
+                  <option value="£">GBP (£)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="setPrefix">Invoice Prefix (optional)</label>
+                <input type="text" id="setPrefix" placeholder="Leave blank for manual">
+              </div>
+              <div class="field field-full">
+                <label for="setFooter">Default Bill Footer / Terms</label>
+                <input type="text" id="setFooter" placeholder="Optional thank you message">
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Save Profile & Shop Details</button>
+            </div>
+          </form>
+
+          <div class="section-divider"><span>Change Password</span></div>
+          <form id="changePasswordForm" class="form-grid form-grid-3" novalidate>
+            <div class="field">
+              <label for="newPasswordInput">New Password (any text allowed)</label>
+              <input type="password" id="newPasswordInput" placeholder="Enter new password">
+            </div>
+            <div class="field" style="justify-content:flex-end">
+              <button type="submit" class="btn btn-secondary">Update Password</button>
+            </div>
+          </form>
+
+          <div class="section-divider"><span>Backup & Data</span></div>
+          <div class="backup-row">
+            <p class="muted-text">All bills, products, and shop details are stored safely in this browser. Export a backup anytime.</p>
+            <div class="toolbar-inline">
+              <button type="button" class="btn btn-secondary btn-sm" id="exportBackupBtn">Export Backup (JSON)</button>
+              <label class="btn btn-secondary btn-sm file-btn">
+                Import Backup
+                <input type="file" id="importBackupInput" accept="application/json" hidden>
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Confirmation Dialog -->
+  <dialog id="confirmDialog" class="confirm-dialog no-print">
+    <form method="dialog" class="dialog-card">
+      <h3 id="confirmTitle">Are you sure?</h3>
+      <p id="confirmMessage">This action cannot be undone.</p>
+      <div class="dialog-actions">
+        <button value="cancel" class="btn btn-secondary">Cancel</button>
+        <button value="confirm" class="btn btn-danger" id="confirmOkBtn">Delete</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container no-print" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
